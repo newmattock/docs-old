@@ -94,3 +94,19 @@ figcaption {
   text-align: center;
   color: #7b7b7b;
 }
+
+@media (min-width: 997px) {
+  :where([class*="docsWrapper_"]) {
+    width: 100%;
+    max-width: 2400px;
+    margin-inline: auto;
+  }
+
+  :where([class*="docRoot_"]) {
+    width: 100%;
+  }
+
+  :where([class*="generatedIndexPage_"]) {
+    max-width: none !important;
+  }
+}
