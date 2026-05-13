@@ -1,0 +1,116 @@
+---
+title: User-Facing Tools
+description: "Choose the right tscircuit app, viewer, converter, or library for your workflow"
+sidebar_position: 3
+---
+
+tscircuit is a collection of tools built around the same circuit source format:
+React/TypeScript components compile into Circuit JSON, and Circuit JSON can then
+be viewed, routed, checked, exported, or converted into manufacturing formats.
+
+## Build and preview circuits
+
+### tscircuit.com
+
+[tscircuit.com](https://tscircuit.com) is the main browser workspace. Use it when
+you want to create snippets, preview circuits without local setup, browse
+packages, or share examples with other people.
+
+### CLI
+
+The [tscircuit CLI](https://github.com/tscircuit/cli) is the local development
+tool. Use `tsci init` to create a project and `tsci dev` to run a local preview
+server for examples in your project.
+
+### Runframe
+
+[Runframe](https://github.com/tscircuit/runframe) runs tscircuit code in a web
+worker and displays the schematic, PCB, and 3D previews. It is the embeddable
+preview runtime used by web tooling that needs to execute user circuits safely in
+the browser.
+
+## View Circuit JSON
+
+### PCB viewer
+
+[pcb-viewer](https://github.com/tscircuit/pcb-viewer) renders PCB views from
+Circuit JSON. Use it when you already have Circuit JSON and need a React
+component for board inspection.
+
+### Schematic viewer
+
+[schematic-viewer](https://github.com/tscircuit/schematic-viewer) renders
+schematics from Circuit JSON. Use it for schematic-only previews or tools that
+need to show circuit connectivity without a full editor.
+
+### 3D and assembly viewers
+
+[3d-viewer](https://github.com/tscircuit/3d-viewer) shows printed circuit boards
+in 3D, while [assembly-viewer](https://github.com/tscircuit/assembly-viewer)
+focuses on part placement and rotation. These are useful when checking the
+physical layout of a board after the schematic and PCB views look correct.
+
+## Route, check, and manufacture boards
+
+### Autorouting
+
+[autorouting.com](https://autorouting.com) and the
+[tscircuit autorouter](https://github.com/tscircuit/tscircuit-autorouter) help
+route PCB traces. Use the hosted site for experiments and demos, and the package
+when you need autorouting inside a tscircuit workflow.
+
+### Checks
+
+[checks](https://github.com/tscircuit/checks) validates Circuit JSON for common
+design problems. Run checks before exporting files for manufacturing.
+
+### Manufacturing exports
+
+Use these converters when a circuit is ready to leave the preview environment:
+
+| Tool | Output | When to use it |
+| --- | --- | --- |
+| [circuit-json-to-gerber](https://github.com/tscircuit/circuit-json-to-gerber) | Gerber files | Send PCB copper, mask, and silkscreen layers to a board fabricator. |
+| [circuit-json-to-bom-csv](https://github.com/tscircuit/circuit-json-to-bom-csv) | BOM CSV | Export a bill of materials for purchasing and assembly. |
+| [circuit-json-to-step](https://github.com/tscircuit/circuit-json-to-step) | STEP | Bring the board model into mechanical CAD. |
+| [circuit-json-to-gltf](https://github.com/tscircuit/circuit-json-to-gltf) | GLTF/GLB | Render or share 3D board models on the web. |
+| [circuit-json-to-spice](https://github.com/tscircuit/circuit-json-to-spice) | SPICE netlist | Run circuit simulation in ngspice-compatible tools. |
+
+## Import and convert designs
+
+The converter packages move designs between tscircuit, Circuit JSON, and other
+EDA formats:
+
+| Tool | Converts |
+| --- | --- |
+| [kicad-to-circuit-json](https://github.com/tscircuit/kicad-to-circuit-json) | KiCad projects to Circuit JSON |
+| [circuit-json-to-kicad](https://github.com/tscircuit/circuit-json-to-kicad) | Circuit JSON to KiCad |
+| [circuit-json-to-tscircuit](https://github.com/tscircuit/circuit-json-to-tscircuit) | Circuit JSON back to tscircuit code |
+| [dsn-converter](https://github.com/tscircuit/dsn-converter) | Specctra DSN to Circuit JSON |
+| [circuit-json-to-dsn](https://github.com/tscircuit/circuit-json-to-dsn) | Circuit JSON to Specctra DSN |
+| [easyeda-converter](https://github.com/tscircuit/easyeda-converter) | EasyEDA footprint JSON to Circuit JSON |
+| [kicad-component-converter](https://github.com/tscircuit/kicad-component-converter) | KiCad footprint files to Circuit JSON |
+
+## Core libraries
+
+Most users start with the web app or CLI, but these packages are useful when
+building tools on top of tscircuit:
+
+| Package | Purpose |
+| --- | --- |
+| [core](https://github.com/tscircuit/core) | Compiles tscircuit React components into Circuit JSON. |
+| [circuit-json](https://github.com/tscircuit/circuit-json) | Defines the low-level circuit data format. |
+| [eval](https://github.com/tscircuit/eval) | Evaluates tscircuit code in browsers, Node.js, or web workers. |
+| [props](https://github.com/tscircuit/props) | Shared prop definitions for tscircuit components. |
+| [circuit-json-util](https://github.com/tscircuit/circuit-json-util) | Utilities for reading and transforming Circuit JSON. |
+
+## Which one should I use?
+
+- Start in [tscircuit.com](https://tscircuit.com) if you want the fastest way to
+  write and share a circuit.
+- Use the [CLI](https://github.com/tscircuit/cli) when you want a local project,
+  version control, and a development server.
+- Use Runframe or a viewer package when you are embedding tscircuit previews in
+  another application.
+- Use the converter packages when you need to move between tscircuit, Circuit
+  JSON, KiCad, DSN, Gerber, STEP, GLTF, BOM, or SPICE formats.
