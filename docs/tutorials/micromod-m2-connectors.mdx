@@ -1,0 +1,211 @@
+---
+title: "Using MicroMod M.2 Connectors"
+description: "Create a MicroMod carrier board connector and route common MicroMod buses"
+icon: "code"
+---
+
+## Overview
+
+SparkFun MicroMod processor boards use a keyed M.2 connector so one carrier board
+can support many processors. In tscircuit, model the carrier-board socket as a
+single reusable connector component, expose the buses your carrier needs, and
+route the rest of the board to those named nets.
+
+Use the SparkFun references while choosing the exact footprint and final pin
+numbers:
+
+- [MicroMod overview](https://www.sparkfun.com/micromod)
+- [Getting started with MicroMod](https://learn.sparkfun.com/tutorials/getting-started-with-micromod/all)
+- [Designing with MicroMod](https://learn.sparkfun.com/tutorials/designing-with-micromod)
+- [MicroMod interface pinout PDF](https://cdn.sparkfun.com/assets/learn_tutorials/1/2/0/6/SparkFun_MicroMod_Interface_v1.0_-_Pinout.pdf)
+- [MicroMod pin descriptions PDF](https://cdn.sparkfun.com/assets/learn_tutorials/1/2/0/6/SparkFun_MicroMod_Interface_v1.0_-_Pin_Descriptions.pdf)
+
+## Create a Connector Component
+
+Start with a schematic connector that labels the MicroMod signals you plan to
+use. Keep the connector in one component so every carrier board uses the same
+signal names. The compact example below exposes a carrier-facing subset; for a
+production board, copy the full SparkFun numeric pinout into `pinLabels`.
+
+```tsx title="lib/MicroModM2Connector.tsx"
+type MicroModM2ConnectorProps = {
+  name: string;
+  footprint?: string;
+  schX?: number;
+  schY?: number;
+  pcbX?: number;
+  pcbY?: number;
+};
+
+const micromodPinLabels = {
+  "1": "GND",
+  "2": "3V3",
+  "3": "USB_D+",
+  "4": "USB_D-",
+  "5": "RESET",
+  "6": "BOOT",
+  "7": "I2C_SDA",
+  "8": "I2C_SCL",
+  "9": "I2C_INT",
+  "10": "UART_TX",
+  "11": "UART_RX",
+  "12": "SPI_COPI",
+  "13": "SPI_CIPO",
+  "14": "SPI_SCK",
+  "15": "SPI_CS",
+  "16": "PWM0",
+  "17": "PWM1",
+  "18": "ADC0",
+  "19": "ADC1",
+  "20": "CAN_RX",
+  "21": "CAN_TX",
+  "22": "RTC_3V_BATT",
+} as const;
+
+export const MicroModM2Connector = ({
+  name,
+  footprint = "micromod_m2_socket",
+  schX = 0,
+  schY = 0,
+  pcbX = 0,
+  pcbY = 0,
+}: MicroModM2ConnectorProps) => (
+  <chip
+    name={name}
+    footprint={footprint}
+    schX={schX}
+    schY={schY}
+    pcbX={pcbX}
+    pcbY={pcbY}
+    schPortArrangement={{
+      left_size: 11,
+      right_size: 11,
+    }}
+    pinLabels={micromodPinLabels}
+  />
+);
+```
+
+:::tip
+Replace `micromod_m2_socket` with the exact footprint for the socket you are
+buying. MicroMod uses the M.2 standard, but socket height, mounting style, and
+vendor part number still matter. Import a verified footprint from the connector
+vendor, SparkFun library, KiCad, or EasyEDA before ordering boards.
+:::
+
+## Route a Small I2C Carrier
+
+Most carrier boards expose the processor's 3.3 V rail, ground, and at least one
+data bus. This example routes a simple I2C sensor header from the MicroMod
+socket.
+
+```tsx title="lib/MicroModI2CSensorCarrier.tsx"
+import { MicroModM2Connector } from "./MicroModM2Connector";
+
+export const MicroModI2CSensorCarrier = () => (
+  <board width="50mm" height="35mm">
+    <MicroModM2Connector name="J1" schX={-6} pcbX={-12} />
+
+    <chip
+      name="J2"
+      footprint="pinrow4"
+      schX={6}
+      pcbX={12}
+      pinLabels={{
+        "1": "3V3",
+        "2": "GND",
+        "3": "SDA",
+        "4": "SCL",
+      }}
+    />
+
+    <resistor name="R1" resistance="4.7k" footprint="0603" schX={2} schY={3} />
+    <resistor name="R2" resistance="4.7k" footprint="0603" schX={2} schY={5} />
+
+    <trace from=".J1 > .3V3" to=".J2 > .3V3" />
+    <trace from=".J1 > .GND" to=".J2 > .GND" />
+    <trace from=".J1 > .I2C_SDA" to=".J2 > .SDA" />
+    <trace from=".J1 > .I2C_SCL" to=".J2 > .SCL" />
+    <trace from=".J1 > .3V3" to=".R1 > .left" />
+    <trace from=".R1 > .right" to=".J1 > .I2C_SDA" />
+    <trace from=".J1 > .3V3" to=".R2 > .left" />
+    <trace from=".R2 > .right" to=".J1 > .I2C_SCL" />
+  </board>
+);
+```
+
+## Pick the Signals for the Board Type
+
+Different MicroMod carriers usually expose different subsets of the connector.
+Keep unused signals unconnected and document the intended board role.
+
+| Carrier board type           | MicroMod signals to expose                                                     | Notes                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| I2C sensor board             | `3V3`, `GND`, `I2C_SDA`, `I2C_SCL`, optional `I2C_INT`                         | Add pullups if the carrier should own the bus pullups.                                                  |
+| SPI display or storage board | `3V3`, `GND`, `SPI_COPI`, `SPI_CIPO`, `SPI_SCK`, one or more chip-select GPIOs | Name each chip-select net after the peripheral, for example `DISPLAY_CS`.                               |
+| USB carrier                  | `USB_D+`, `USB_D-`, `GND`, optional VBUS sense or enable pins                  | Route the differential pair together and follow the connector datasheet for impedance and ESD guidance. |
+| Battery-backed board         | `RTC_3V_BATT`, `GND`, charger/status GPIOs                                     | Keep the backup battery net separate from the main 3.3 V rail.                                          |
+| Function board               | Bus pins plus `GND`, `3V3`, reset/interrupt GPIOs                              | Use the MicroMod pin descriptions to decide which alternate function belongs on each socket pin.        |
+
+## Add a SPI Peripheral
+
+The same connector component works for larger carriers. Here is a compact SPI
+display wiring pattern.
+
+```tsx title="lib/MicroModSpiDisplayCarrier.tsx"
+import { MicroModM2Connector } from "./MicroModM2Connector";
+
+export const MicroModSpiDisplayCarrier = () => (
+  <board width="60mm" height="40mm">
+    <MicroModM2Connector name="J1" schX={-8} pcbX={-16} />
+
+    <chip
+      name="J2"
+      footprint="pinrow8"
+      schX={8}
+      pcbX={16}
+      pinLabels={{
+        "1": "GND",
+        "2": "3V3",
+        "3": "SCK",
+        "4": "COPI",
+        "5": "CIPO",
+        "6": "CS",
+        "7": "DC",
+        "8": "RESET",
+      }}
+    />
+
+    <trace from=".J1 > .GND" to=".J2 > .GND" />
+    <trace from=".J1 > .3V3" to=".J2 > .3V3" />
+    <trace from=".J1 > .SPI_SCK" to=".J2 > .SCK" />
+    <trace from=".J1 > .SPI_COPI" to=".J2 > .COPI" />
+    <trace from=".J1 > .SPI_CIPO" to=".J2 > .CIPO" />
+    <trace from=".J1 > .SPI_CS" to=".J2 > .CS" />
+    <trace from=".J1 > .PWM0" to=".J2 > .DC" />
+    <trace from=".J1 > .RESET" to=".J2 > .RESET" />
+  </board>
+);
+```
+
+## Layout Checklist
+
+- Place the M.2 socket so the module has the correct board-edge clearance and
+  screw-standoff position for the processor board size you want to support.
+- Verify the connector key and orientation before routing; mirrored M.2 sockets
+  are easy to draw backwards.
+- Keep high-speed routes such as USB short, length-matched, and protected with
+  ESD parts near the external connector.
+- Use the MicroMod pin descriptions to check signal direction. For example,
+  `SPI_COPI` is controller-out/peripheral-in, while `SPI_CIPO` is
+  controller-in/peripheral-out.
+- Add test pads for reset, boot, serial, or SWD/JTAG signals if the carrier will
+  be used for development.
+- Mark no-connect pins intentionally in your schematic notes so future carrier
+  revisions do not accidentally depend on floating signals.
+
+## Next Steps
+
+Once the schematic connectivity is correct, replace the placeholder connector
+footprint with a verified M.2 socket footprint and inspect the generated PCB
+against the SparkFun connector datasheet before exporting Gerbers.
